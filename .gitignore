@@ -33,3 +33,6 @@ source/
 # local env
 .env
 .env.*
+
+# Claude Code personal overrides
+.claude/settings.local.json
