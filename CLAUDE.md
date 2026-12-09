@@ -46,6 +46,16 @@ separate task):
 2. Gör Anemone till din egen plats
 3. Ta en välförtjänt paus. Anemone väntar tills du är redo
 
+## Visual assets: artistic intent
+
+Visual assets (splash images, wallpapers, illustrations, typography) are
+canonical, just like the texts. Things that look unfinished are often
+deliberate. The boot splash is an unfinished sketch with the artist's
+pencilled margin notes, because the user hasn't "arrived" in Anemone yet.
+Never clean up, retouch, crop, recolour or otherwise "fix" an asset, and
+never change a font, without a brief. If something looks like a mistake,
+ask first.
+
 ## Desktop: compose GNOME, never patch it
 
 For every need, go through this order and stop at the first step that works:
