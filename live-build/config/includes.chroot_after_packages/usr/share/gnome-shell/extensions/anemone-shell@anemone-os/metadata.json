@@ -1,6 +1,6 @@
 {
   "uuid": "anemone-shell@anemone-os",
-  "name": "Anemone Shell",
-  "description": "Anemones beteende i GNOME Shell. Sessionen startar på skrivbordet i stället för i översikten.",
+  "name": "Anemone välkomnar dig till din plats, så att du kan börja en ny arbetsdag vid ditt skrivbord",
+  "description": "Anemone välkomnar dig till din plats, så att du kan börja en ny arbetsdag vid ditt skrivbord",
   "shell-version": ["48"]
 }
