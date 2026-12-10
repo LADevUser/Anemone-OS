@@ -1,0 +1,6 @@
+# Spike 01.3a (docs/design/desktop/01-3a-brief.md): GNOME Software neither
+# downloads nor announces updates automatically; manual updates still work
+# (allow-updates is left at its default). User-overridable; no locks.
+[org/gnome/software]
+download-updates=false
+download-updates-notify=false
