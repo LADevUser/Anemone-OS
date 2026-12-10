@@ -1,0 +1,5 @@
+# Spike 01.3a (docs/design/desktop/01-3a-brief.md): Shell search covers only
+# the workplace. User-overridable; no locks.
+[org/gnome/desktop/search-providers]
+disabled=['org.gnome.clocks.desktop', 'org.gnome.Software.desktop', 'org.gnome.Terminal.desktop', 'org.gnome.Characters.desktop', 'org.gnome.Weather.desktop']
+sort-order=['org.gnome.Nautilus.desktop', 'org.gnome.Contacts.desktop', 'org.gnome.Calendar.desktop', 'org.gnome.Settings.desktop']
