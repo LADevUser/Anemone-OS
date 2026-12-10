@@ -1,0 +1,4 @@
+# Spike 01.3b (docs/design/desktop/01-3b-brief.md): enable Anemone's own
+# GNOME Shell extension. User-overridable; no locks.
+[org/gnome/shell]
+enabled-extensions=['anemone-shell@anemone-os']

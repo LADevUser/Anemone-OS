@@ -1,0 +1,6 @@
+{
+  "uuid": "anemone-shell@anemone-os",
+  "name": "Anemone Shell",
+  "description": "Anemones beteende i GNOME Shell. Sessionen startar på skrivbordet i stället för i översikten.",
+  "shell-version": ["48"]
+}
