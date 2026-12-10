@@ -12,6 +12,12 @@ set -euo pipefail
 # The SPICE server remains bound only to localhost on Veriton.
 # Nothing is exposed directly on the LAN.
 #
+# Before the tunnel opens, a preflight checks that Veriton can be reached
+# over SSH and that SPICE is listening there (i.e. anemone-test runs).
+# The script then waits up to TUNNEL_WAIT_SECONDS for the local end of the
+# tunnel to answer. Each failure stops with an explanation and a next step;
+# see docs/operations/dev-loop.md.
+#
 # ANEMONE_VERITON_SSH is required (kept out of the repo); ports are optional:
 #   ANEMONE_VERITON_SSH=user@host \
 #   ANEMONE_SPICE_PORT=5900 \
@@ -24,7 +30,19 @@ REMOTE_SPICE_PORT="${ANEMONE_SPICE_PORT:-5900}"
 # workstation is unlikely to collide with the tunnel.
 LOCAL_SPICE_PORT="${ANEMONE_LOCAL_SPICE_PORT:-15900}"
 
+TUNNEL_WAIT_SECONDS=15
+
 VIEWER_APP="org.virt_manager.virt-viewer"
+
+for port in "$REMOTE_SPICE_PORT" "$LOCAL_SPICE_PORT"; do
+    case "$port" in
+        '' | *[!0-9]*)
+            echo "ERROR: Port '$port' is not a number."
+            echo "Check ANEMONE_SPICE_PORT and ANEMONE_LOCAL_SPICE_PORT."
+            exit 1
+            ;;
+    esac
+done
 
 command -v ssh >/dev/null 2>&1 || {
     echo "ERROR: ssh is not installed."
@@ -54,10 +72,52 @@ echo "Local port:  $LOCAL_SPICE_PORT"
 echo "Viewer:      $VIEWER_DESC"
 echo
 
+# --- Preflight ---------------------------------------------------------------
+
+# 1. Can Veriton be reached? BatchMode: fail instead of prompting.
+echo "Checking that Veriton can be reached..."
+
+if ! ssh -o ConnectTimeout=5 -o BatchMode=yes "$VERITON_SSH" true; then
+    echo
+    echo "ERROR: Cannot reach Veriton via '$VERITON_SSH'."
+    echo "Is Tailscale up / are you on the right network?"
+    echo "(This check never asks for a password: if your SSH key has a"
+    echo "passphrase, load it into ssh-agent first.)"
+    echo
+    echo "Next step: open the Tailscale channel to Veriton, then run this"
+    echo "script again."
+    exit 1
+fi
+
+# 2. Is SPICE listening on Veriton?
+echo "Checking that anemone-test is running (SPICE on port $REMOTE_SPICE_PORT)..."
+
+if ! SPICE_LISTENERS="$(ssh -o ConnectTimeout=5 -o BatchMode=yes \
+    "$VERITON_SSH" "ss -Hltn 'sport = :${REMOTE_SPICE_PORT}'")"; then
+    echo
+    echo "ERROR: Could not check for SPICE on Veriton ('ss' failed there)."
+    exit 1
+fi
+
+if [ -z "$SPICE_LISTENERS" ]; then
+    echo
+    echo "ERROR: anemone-test does not seem to be running (no SPICE on port $REMOTE_SPICE_PORT)."
+    echo
+    echo "Next step: start it on Veriton with dev-start-test-vm.sh."
+    echo "If the VM runs on another port, check 'sudo virsh domdisplay anemone-test'"
+    echo "on Veriton and set ANEMONE_SPICE_PORT to that port."
+    exit 1
+fi
+
+# --- Tunnel and viewer -------------------------------------------------------
+
 echo "Opening SSH tunnel..."
 
+# ExitOnForwardFailure: if the local port is already taken, ssh exits
+# instead of running without a tunnel.
 ssh \
     -N \
+    -o ExitOnForwardFailure=yes \
     -L "${LOCAL_SPICE_PORT}:127.0.0.1:${REMOTE_SPICE_PORT}" \
     "$VERITON_SSH" &
 
@@ -72,10 +132,38 @@ cleanup() {
 
 trap cleanup EXIT INT TERM
 
-sleep 1
+# 3. Wait until the local end of the tunnel answers. /dev/tcp is a bash
+# feature, so this works the same on Debian, Bazzite and FreeBSD.
+echo "Waiting for the tunnel (up to $TUNNEL_WAIT_SECONDS s)..."
 
-if ! kill -0 "$TUNNEL_PID" 2>/dev/null; then
-    echo "ERROR: SSH tunnel terminated unexpectedly."
+TUNNEL_UP=0
+
+for ((i = 0; i < TUNNEL_WAIT_SECONDS; i++)); do
+    if ! kill -0 "$TUNNEL_PID" 2>/dev/null; then
+        echo
+        echo "ERROR: SSH tunnel terminated unexpectedly."
+        echo "Likely causes: local port $LOCAL_SPICE_PORT is already in use"
+        echo "(set ANEMONE_LOCAL_SPICE_PORT to another port), or the SSH"
+        echo "connection was refused."
+        exit 1
+    fi
+
+    if (exec 3<>"/dev/tcp/127.0.0.1/${LOCAL_SPICE_PORT}") 2>/dev/null; then
+        TUNNEL_UP=1
+        break
+    fi
+
+    sleep 1
+done
+
+if [ "$TUNNEL_UP" -ne 1 ]; then
+    echo
+    echo "ERROR: The tunnel did not come up within $TUNNEL_WAIT_SECONDS s."
+    echo "Likely causes: the connection to Veriton is slow or was interrupted,"
+    echo "or anemone-test stopped after the check above."
+    echo
+    echo "Next step: check the Tailscale channel and that anemone-test is"
+    echo "running, then run this script again."
     exit 1
 fi
 
