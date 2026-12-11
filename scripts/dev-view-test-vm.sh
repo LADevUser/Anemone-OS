@@ -14,13 +14,16 @@ set -euo pipefail
 #
 # Before the tunnel opens, a preflight checks that Veriton can be reached
 # over SSH and that SPICE is listening there (i.e. anemone-test runs).
-# The script then waits up to TUNNEL_WAIT_SECONDS for the local end of the
+# The script then waits up to SSH_TIMEOUT seconds for the local end of the
 # tunnel to answer. Each failure stops with an explanation and a next step;
 # see docs/operations/dev-loop.md.
 #
-# ANEMONE_VERITON_SSH is required (kept out of the repo); ports are optional:
+# ANEMONE_VERITON_SSH is required (kept out of the repo); ports and the SSH
+# timeout are optional. The route through the Tailscale channel can take
+# well over 10 s, hence the generous default:
 #   ANEMONE_VERITON_SSH=user@host \
 #   ANEMONE_SPICE_PORT=5900 \
+#   ANEMONE_SSH_TIMEOUT=30 \
 #   ./scripts/dev-view-test-vm.sh
 
 VERITON_SSH="${ANEMONE_VERITON_SSH:?Set ANEMONE_VERITON_SSH=user@host for the Veriton KVM host}"
@@ -30,7 +33,9 @@ REMOTE_SPICE_PORT="${ANEMONE_SPICE_PORT:-5900}"
 # workstation is unlikely to collide with the tunnel.
 LOCAL_SPICE_PORT="${ANEMONE_LOCAL_SPICE_PORT:-15900}"
 
-TUNNEL_WAIT_SECONDS=15
+# Seconds to wait for SSH to connect (every preflight ssh call) and for the
+# tunnel to come up.
+SSH_TIMEOUT="${ANEMONE_SSH_TIMEOUT:-30}"
 
 VIEWER_APP="org.virt_manager.virt-viewer"
 
@@ -43,6 +48,15 @@ for port in "$REMOTE_SPICE_PORT" "$LOCAL_SPICE_PORT"; do
             ;;
     esac
 done
+
+case "$SSH_TIMEOUT" in
+    '' | *[!0-9]* | 0)
+        echo "ERROR: ANEMONE_SSH_TIMEOUT '$SSH_TIMEOUT' is not a positive number of seconds."
+        exit 1
+        ;;
+esac
+
+SSH_PREFLIGHT_OPTS=(-o "ConnectTimeout=${SSH_TIMEOUT}" -o BatchMode=yes)
 
 command -v ssh >/dev/null 2>&1 || {
     echo "ERROR: ssh is not installed."
@@ -70,14 +84,28 @@ echo "Veriton:     $VERITON_SSH"
 echo "Remote port: $REMOTE_SPICE_PORT"
 echo "Local port:  $LOCAL_SPICE_PORT"
 echo "Viewer:      $VIEWER_DESC"
+echo "SSH timeout: $SSH_TIMEOUT s"
 echo
 
 # --- Preflight ---------------------------------------------------------------
 
 # 1. Can Veriton be reached? BatchMode: fail instead of prompting.
-echo "Checking that Veriton can be reached..."
+# ssh's stderr is captured so that a refused key login can be told apart
+# from a host that cannot be reached at all.
+echo "Checking that Veriton can be reached (up to $SSH_TIMEOUT s)..."
 
-if ! ssh -o ConnectTimeout=5 -o BatchMode=yes "$VERITON_SSH" true; then
+if ! SSH_ERROR="$(ssh "${SSH_PREFLIGHT_OPTS[@]}" "$VERITON_SSH" true 2>&1 >/dev/null)"; then
+    if [ -n "$SSH_ERROR" ]; then
+        echo "$SSH_ERROR"
+    fi
+
+    if [[ "$SSH_ERROR" == *"Permission denied"* ]]; then
+        echo
+        echo "ERROR: Veriton was reached, but key login was refused."
+        echo "Set up key authentication for this user (see docs/operations/dev-loop.md), or load your key with ssh-add."
+        exit 1
+    fi
+
     echo
     echo "ERROR: Cannot reach Veriton via '$VERITON_SSH'."
     echo "Is Tailscale up / are you on the right network?"
@@ -92,7 +120,9 @@ fi
 # 2. Is SPICE listening on Veriton?
 echo "Checking that anemone-test is running (SPICE on port $REMOTE_SPICE_PORT)..."
 
-if ! SPICE_LISTENERS="$(ssh -o ConnectTimeout=5 -o BatchMode=yes \
+# The port is expanded locally on purpose; it was validated as a number above.
+# shellcheck disable=SC2029
+if ! SPICE_LISTENERS="$(ssh "${SSH_PREFLIGHT_OPTS[@]}" \
     "$VERITON_SSH" "ss -Hltn 'sport = :${REMOTE_SPICE_PORT}'")"; then
     echo
     echo "ERROR: Could not check for SPICE on Veriton ('ss' failed there)."
@@ -134,11 +164,11 @@ trap cleanup EXIT INT TERM
 
 # 3. Wait until the local end of the tunnel answers. /dev/tcp is a bash
 # feature, so this works the same on Debian, Bazzite and FreeBSD.
-echo "Waiting for the tunnel (up to $TUNNEL_WAIT_SECONDS s)..."
+echo "Waiting for the tunnel (up to $SSH_TIMEOUT s)..."
 
 TUNNEL_UP=0
 
-for ((i = 0; i < TUNNEL_WAIT_SECONDS; i++)); do
+for ((i = 0; i < SSH_TIMEOUT; i++)); do
     if ! kill -0 "$TUNNEL_PID" 2>/dev/null; then
         echo
         echo "ERROR: SSH tunnel terminated unexpectedly."
@@ -158,7 +188,7 @@ done
 
 if [ "$TUNNEL_UP" -ne 1 ]; then
     echo
-    echo "ERROR: The tunnel did not come up within $TUNNEL_WAIT_SECONDS s."
+    echo "ERROR: The tunnel did not come up within $SSH_TIMEOUT s."
     echo "Likely causes: the connection to Veriton is slow or was interrupted,"
     echo "or anemone-test stopped after the check above."
     echo
