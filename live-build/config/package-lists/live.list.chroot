@@ -52,7 +52,6 @@ simple-scan
 sudo
 systemd-sysv
 thunderbird
-unattended-upgrades
 upower
 vlc
 wget
