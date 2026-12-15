@@ -1,0 +1,49 @@
+/* anemone-shell: the hall (spike 01.4). Loaded by GNOME Shell together
+ * with the extension and unloaded when it is disabled.
+ *
+ * Sizes are in em, so the hall follows the text scaling. 3.3em against the
+ * 11pt base font is about 48 logical px.
+ *
+ * Contrast: label #f2f2f2 on the tint rgba(24, 24, 28, 0.70) is 5.84:1 with
+ * pure white behind the tint and 16.87:1 with pure black behind it (WCAG),
+ * so at least 4.5:1 whatever the wallpaper. The blur only averages what
+ * lies behind, which stays between those two extremes. */
+
+.anemone-hall {
+  height: 3.3em;
+  padding: 0 0.5em;
+  background-color: rgba(24, 24, 28, 0.70);
+  color: #f2f2f2;
+}
+
+.anemone-hall-group {
+  spacing: 0.25em;
+}
+
+/* Every door, and every reserved slot, has the same width: the addresses
+ * do not move when the empty slots are filled. */
+.anemone-hall-door {
+  width: 7em;
+  margin: 0.4em 0;
+  border-radius: 0.5em;
+  color: #f2f2f2;
+}
+
+/* Hover and pressed lighten by at most 8%, which keeps the label at
+ * 4.8:1 or better even with pure white behind the hall. */
+.anemone-hall-door:hover,
+.anemone-hall-door:active {
+  background-color: rgba(255, 255, 255, 0.08);
+}
+
+.anemone-hall-door:focus {
+  box-shadow: inset 0 0 0 2px rgba(242, 242, 242, 0.85);
+}
+
+.anemone-hall-door-content {
+  spacing: 0.5em;
+}
+
+.anemone-hall-door-icon {
+  icon-size: 1.1em;
+}

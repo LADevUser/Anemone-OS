@@ -2,18 +2,37 @@
 //
 // anemone-shell: Anemone's behaviour in GNOME Shell.
 // Spike 01.3b: the session starts on the desktop instead of the Overview.
+// Spike 01.4: the hall, the always-visible band at the bottom (hall.js).
 
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import {Extension} from 'resource:///org/gnome/shell/extensions/extension.js';
 
+import {Hall} from './hall.js';
+
 export default class AnemoneShellExtension extends Extension {
     enable() {
-        // Only act while GNOME Shell is starting up. When enabled later
-        // (after unlock, or by hand) there is nothing to do.
+        // Start on the desktop, but only while GNOME Shell is starting up.
+        // When enabled later (after unlock, or by hand) that part does
+        // nothing.
         // Private API: LayoutManager._startingUp (js/ui/layout.js, 48.x).
-        if (!Main.layoutManager._startingUp)
-            return;
+        if (Main.layoutManager._startingUp)
+            this._startOnDesktop();
 
+        // The hall is there whenever the extension is enabled. Shell turns
+        // the extension off on the lock screen, so the hall is not shown
+        // there.
+        this._hall = new Hall();
+    }
+
+    disable() {
+        // Removes the hall completely and frees its reserved space.
+        this._hall?.destroy();
+        this._hall = null;
+
+        this._restore();
+    }
+
+    _startOnDesktop() {
         // LayoutManager._startupAnimationSession() opens the Overview only
         // if sessionMode.hasOverview is true. Hide it for the startup
         // animation and give it back as soon as startup is complete.
@@ -23,10 +42,6 @@ export default class AnemoneShellExtension extends Extension {
 
         this._startupCompleteId = Main.layoutManager.connect(
             'startup-complete', () => this._restore());
-    }
-
-    disable() {
-        this._restore();
     }
 
     _restore() {
