@@ -46,6 +46,10 @@ Everything else is vanilla GNOME Shell.
   vanilla Shell the first Esc after typing only clears the search.
 - Keyboard access through Ctrl+Alt+Tab, where the hall is listed as
   "Hallen".
+- The hall belongs to the working day: it fades out while the Overview is
+  showing and back in when it hides (Overview `showing` and `hiding`, in
+  step with `ANIMATION_TIME`). Only its opacity changes, so the reserved
+  space stays and windows don't jump. A faded hall takes no clicks or focus.
 - Frosted glass: `Shell.BlurEffect` in background mode, radius 12, under a
   translucent tint (`stylesheet.css`). The tint alone carries the label's
   contrast. Set `BLUR_RADIUS` in `hall.js` to 0 for the tint without blur.

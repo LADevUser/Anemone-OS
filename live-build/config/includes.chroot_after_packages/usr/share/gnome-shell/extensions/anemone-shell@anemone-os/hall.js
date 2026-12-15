@@ -8,9 +8,14 @@
 //
 //   [Platser] [Sök] [Kontakt]  ...flexible space...  [Aktiva resurser] [Lyktan]
 //
+// The hall belongs to the working day: it fades out while the Overview
+// (the back room) is showing, and back in when it hides. Its reserved space
+// stays, so windows never jump.
+//
 // Public Shell API only (GNOME Shell 48): LayoutManager.addChrome(),
-// primaryMonitor and 'monitors-changed'; Overview.focusSearch(), hide() and
-// 'hidden'; Main.modalCount; CtrlAltTabManager.addGroup(); Shell.BlurEffect.
+// primaryMonitor and 'monitors-changed'; Overview.focusSearch(), hide(),
+// visible, 'showing', 'hiding' and 'hidden', and ANIMATION_TIME;
+// Main.modalCount; CtrlAltTabManager.addGroup(); Shell.BlurEffect.
 // Colours and sizes live in stylesheet.css.
 
 import Clutter from 'gi://Clutter';
@@ -18,6 +23,7 @@ import Shell from 'gi://Shell';
 import St from 'gi://St';
 
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
+import * as Overview from 'resource:///org/gnome/shell/ui/overview.js';
 
 // Blur radius for the frosted glass. 12 is Shell.BlurEffect's MAX_RADIUS:
 // the 48 px high hall is never downscaled, so a larger radius only costs
@@ -45,7 +51,8 @@ export class Hall {
         // Left group: Platser · Sök · Kontakt.
         const doors = new St.BoxLayout({style_class: 'anemone-hall-group'});
         doors.add_child(this._reservedSlot());
-        doors.add_child(this._searchDoor());
+        this._door = this._searchDoor();
+        doors.add_child(this._door);
         doors.add_child(this._reservedSlot());
         this.actor.add_child(doors);
 
@@ -76,11 +83,21 @@ export class Hall {
             () => this._place(), this);
         this.actor.connect('notify::height', () => this._place());
         this._place();
+
+        // Step aside for the Overview, in step with its own animation.
+        // Lars's decision after the 01.4 session test: otherwise the dash
+        // shows through the glass.
+        Main.overview.connectObject(
+            'showing', () => this._fade(false),
+            'hiding', () => this._fade(true), this);
+        if (Main.overview.visible)
+            this._fade(false, 0);
     }
 
     destroy() {
         this._stopEscapeHome();
         Main.layoutManager.disconnectObject(this);
+        Main.overview.disconnectObject(this);
 
         // Destroying the chrome actor untracks it and frees the strut.
         this.actor.destroy();
@@ -95,6 +112,20 @@ export class Hall {
         this.actor.set_width(monitor.width);
         this.actor.set_position(monitor.x,
             monitor.y + monitor.height - this.actor.height);
+    }
+
+    // Fade the hall in or out. Only its opacity changes: the strut and the
+    // position stay. A faded hall takes no clicks or keyboard focus, so
+    // the invisible door cannot be hit in the Overview. The blur fades
+    // with it (Shell.BlurEffect follows the actor's paint opacity).
+    _fade(shown, duration = Overview.ANIMATION_TIME) {
+        this._door.reactive = shown;
+        this._door.can_focus = shown;
+        this.actor.ease({
+            opacity: shown ? 255 : 0,
+            duration,
+            mode: Clutter.AnimationMode.EASE_OUT_QUAD,
+        });
     }
 
     // An empty, invisible slot that keeps the width of a door.
