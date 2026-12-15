@@ -1,4 +1,4 @@
-// Anemone (docs/design/desktop/loop-02-housekeeping.md): no automatic
+// Anemone (docs/operations/briefs/loop-02-housekeeping.md): no automatic
 // updates. Updates are a controlled, deliberate act. Sorted after
 // 20auto-upgrades, so this wins even if unattended-upgrades is installed.
 APT::Periodic::Update-Package-Lists "0";
