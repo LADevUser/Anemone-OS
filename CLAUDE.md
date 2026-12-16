@@ -32,6 +32,10 @@ Division of responsibility (protect it in every change):
   and never merge a PR. Lars merges by hand.
 - Test before merge: the ISO is built from the PR branch and booted in
   `anemone-test` before merging.
+  - Exception: a PR that changes only `docs/` or `CLAUDE.md` needs no build.
+    The same applies to a sync PR that carries only such changes. Its
+    description must show that the diff is documentation only (e.g. the
+    `git diff --stat` against the base branch).
 
 ## Canonical texts — never edit
 
