@@ -1,4 +1,4 @@
-/* anemone-shell: the hall (spike 01.4). Loaded by GNOME Shell together
+/* anemone-shell: the hall (spike 01.4) and the bowl (spike 01.5). Loaded by GNOME Shell together
  * with the extension and unloaded when it is disabled.
  *
  * Sizes are in em, so the hall follows the text scaling. 3.3em against the
@@ -46,4 +46,39 @@
 
 .anemone-hall-door-icon {
   icon-size: 1.1em;
+}
+
+/* The bowl (skålen, spike 01.5): icon only, in the common door. The door
+ * is 2.5em high inside its margins.
+ *
+ * Contrast (WCAG), tint over pure white = #5d5d60, over pure black =
+ * #111114: the bowl's and the apple's outline #f2f2f2 is 5.86:1 and
+ * 16.84:1, and 4.82:1 at worst while hovered, so the form reads at
+ * 3:1 or better (WCAG 1.4.11) on any wallpaper. The apple's fill #d64a32
+ * is only the colour signal on top: 1.53:1 / 4.38:1 against the tint,
+ * 3.84:1 against its own light outline. Colours live in the SVGs. */
+.anemone-bowl-icon {
+  icon-size: 1.6em;
+}
+
+/* The list rises out of the hall; the rest is Shell's popup-menu theme,
+ * the same as the top bar's menus. Long titles are ellipsised. The
+ * program's name is quieter through its opacity (bowl.js, St has no CSS
+ * opacity). */
+.anemone-bowl-list {
+  min-width: 20em;
+  max-width: 30em;
+}
+
+.anemone-bowl-heading {
+  padding: 0.3em 1em 0.5em;
+  font-weight: bold;
+}
+
+.anemone-bowl-row {
+  spacing: 0.75em;
+}
+
+.anemone-bowl-row-app {
+  font-size: 0.85em;
 }

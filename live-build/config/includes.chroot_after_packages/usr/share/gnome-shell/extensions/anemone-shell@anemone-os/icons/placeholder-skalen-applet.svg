@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- PLACEHOLDER (spike 01.5): the bowl with one apple. Replaced by the
+     real drawing with "Hallens glans". Outlines #f2f2f2 (the form carries
+     the meaning), the apple's fill #d64a32 is the colour signal on top. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24">
+  <g stroke="#f2f2f2" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">
+    <!-- The apple, sitting in the bowl: its lower part is below the rim. -->
+    <path fill="#d64a32" d="M8.1 13.2 C7.3 10.5 8.1 7.4 10.3 7.1 C11.1 7 11.5 7.3 12 7.6 C12.5 7.3 12.9 7 13.7 7.1 C15.9 7.4 16.7 10.5 15.9 13.2 Z"/>
+    <!-- Stem and leaf. -->
+    <path fill="none" d="M12 7.6 C12 6.4 12.3 5.4 12.9 4.7"/>
+    <path fill="none" d="M12.7 5.5 C13.6 4.3 15.2 4.1 16.1 4.6 C15.3 5.8 13.9 6.1 12.7 5.5 Z"/>
+  </g>
+  <g fill="none" stroke="#f2f2f2" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M2.8 13.2 H21.2 C21.2 17.4 17.2 19.8 12 19.8 C6.8 19.8 2.8 17.4 2.8 13.2 Z"/>
+    <path d="M9.2 21.2 H14.8"/>
+  </g>
+</svg>

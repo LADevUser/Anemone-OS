@@ -3,6 +3,7 @@
 // anemone-shell: Anemone's behaviour in GNOME Shell.
 // Spike 01.3b: the session starts on the desktop instead of the Overview.
 // Spike 01.4: the hall, the always-visible band at the bottom (hall.js).
+// Spike 01.5: the hall's second door, the bowl (bowl.js).
 
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import {Extension} from 'resource:///org/gnome/shell/extensions/extension.js';
@@ -21,7 +22,7 @@ export default class AnemoneShellExtension extends Extension {
         // The hall is there whenever the extension is enabled. Shell turns
         // the extension off on the lock screen, so the hall is not shown
         // there.
-        this._hall = new Hall();
+        this._hall = new Hall(this.dir.get_child('icons'));
     }
 
     disable() {
