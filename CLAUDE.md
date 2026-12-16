@@ -15,9 +15,10 @@ Division of responsibility (protect it in every change):
 ## Roles and workflow
 
 - Lars is the director and the only decision-maker. Design decisions are made
-  outside this repo and arrive as written briefs in `docs/design/`. The
-  governing document for desktop work is
-  `docs/design/desktop/00-handoff-2026-09-06.md`.
+  outside this repo and arrive as written briefs. The governing document for
+  desktop work is `docs/design/desktop/00-handoff-2026-09-06.md`.
+- Desktop briefs live in `docs/design/desktop/`, operations briefs in
+  `docs/operations/briefs/`.
 - Implement what the brief says. If it is ambiguous, or you think it is wrong,
   stop and say so. Don't reinterpret it silently.
 - Never start open-ended work such as "implement the Anemone desktop". Every
@@ -31,6 +32,10 @@ Division of responsibility (protect it in every change):
   and never merge a PR. Lars merges by hand.
 - Test before merge: the ISO is built from the PR branch and booted in
   `anemone-test` before merging.
+  - Exception: a PR that changes only `docs/` or `CLAUDE.md` needs no build.
+    The same applies to a sync PR that carries only such changes. Its
+    description must show that the diff is documentation only (e.g. the
+    `git diff --stat` against the base branch).
 
 ## Canonical texts — never edit
 
@@ -117,12 +122,16 @@ or boot-related hooks unless a brief explicitly asks for it.
 - `live-build/config/includes.chroot_after_packages/`: files baked into the
   image (dconf, gdm3, backgrounds, Plymouth, os-release).
 - `live-build/config/hooks/live/`: Anemone's own chroot hooks.
-- `docs/decisions/`: ADRs. `docs/design/`: design specs and briefs.
+- `docs/decisions/`: ADRs. `docs/design/`: design specs and desktop briefs.
+  `docs/operations/`: build and dev-loop docs, operations briefs.
 
 ## Conventions
 
 - Code and code comments are in English. User-facing text and design
   documents are in Swedish.
+- Every PR that changes `live-build/config/package-lists/` includes the full
+  package diff in its description: every package added and removed,
+  including dependencies pulled in or dropped as a result.
 - Keep each PR small and limited to one concern. If you notice something
   outside the brief, list it as a follow-up in the PR description instead of
   fixing it.
