@@ -51,7 +51,12 @@ const HOVER_SHOW_TIME = 150;
 const HOVER_HIDE_TIME = 100;
 
 const ROW_ICON_SIZE = 24;
-const APP_NAME_OPACITY = 178; // about 70 %
+// The program's name is quieter than the document's: smaller, and at
+// 88 % opacity. Against Shell 48's dark popup menu (white text) that is
+// 9.73:1 on a row at rest (#36363a), 6.35:1 hovered or focused, and
+// 4.64:1 at worst while a row is pressed: at least 4.5:1 in every state.
+// 70 % fell to 3.60:1 there.
+const APP_NAME_OPACITY = 224;
 
 // Placeholder drawings, replaced by the real ones with *Hallens glans*.
 const ICON_EMPTY = 'placeholder-skalen-tom.svg';

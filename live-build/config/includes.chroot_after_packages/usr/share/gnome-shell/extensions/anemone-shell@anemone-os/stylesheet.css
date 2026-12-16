@@ -63,8 +63,9 @@
 
 /* The list rises out of the hall; the rest is Shell's popup-menu theme,
  * the same as the top bar's menus. Long titles are ellipsised. The
- * program's name is quieter through its opacity (bowl.js, St has no CSS
- * opacity). */
+ * program's name is quieter: smaller here, and 88 % opacity in bowl.js
+ * (St has no CSS opacity), which keeps it at 4.64:1 or better against
+ * every row state of the dark menu. */
 .anemone-bowl-list {
   min-width: 20em;
   max-width: 30em;
