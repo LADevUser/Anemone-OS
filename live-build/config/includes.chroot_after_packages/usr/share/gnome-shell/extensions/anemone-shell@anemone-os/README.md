@@ -15,8 +15,8 @@ desktop), `docs/design/desktop/01-4-brief.md` (spike 01.4, the hall) and
   primary monitor, with two doors: Sök, and the bowl (skålen, `bowl.js`) for
   Aktiva resurser. The slots for Platser, Kontakt and Lyktan are reserved
   but empty, so every door already stands at its final address.
-- The bowl: an empty bowl when nothing is open, the same bowl with one apple
-  when something is. A click on it opens a list of the open windows that
+- The bowl: the door "Framme", with an empty bowl when nothing is open, the
+  same bowl with one apple when something is. A click on it opens a list of the open windows that
   rises out of the hall; choosing a row goes to that window.
 
 Everything else is vanilla GNOME Shell.

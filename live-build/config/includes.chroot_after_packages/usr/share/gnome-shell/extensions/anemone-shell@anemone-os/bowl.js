@@ -45,6 +45,10 @@ import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
 // door's accessible name. Copy character for character.
 const BOWL_TEXT = 'Det du har framme';
 
+// Canonical text (Lars): the bowl door's word, shown next to the icon as
+// Sök shows its own. Copy character for character.
+const BOWL_WORD = 'Framme';
+
 // The hover text behaves like the dash's labels (js/ui/dash.js).
 const HOVER_TIMEOUT = 300;
 const HOVER_SHOW_TIME = 150;
@@ -188,6 +192,10 @@ export class Bowl {
         });
         content.add_child(this._emptyIcon);
         content.add_child(this._appleIcon);
+        content.add_child(new St.Label({
+            text: BOWL_WORD,
+            y_align: Clutter.ActorAlign.CENTER,
+        }));
 
         // The common door: same width, hover and focus look as Sök.
         this.actor = new St.Button({
