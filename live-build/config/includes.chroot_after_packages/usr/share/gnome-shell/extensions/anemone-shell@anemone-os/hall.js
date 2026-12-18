@@ -2,9 +2,12 @@
 //
 // anemone-shell: the hall (hallen), the always-visible band at the bottom
 // of the primary monitor. Spike 01.4: the hall is born with one door, Sök.
+// Spike 01.5: the second door, the bowl (skålen) for Aktiva resurser
+// (bowl.js).
 //
 // Fixed addresses: nothing ever moves. The other doors are reserved but
-// empty, so that Sök already stands where it will stand when they arrive:
+// empty, so that every door already stands where it will stand when the
+// rest arrive:
 //
 //   [Platser] [Sök] [Kontakt]  ...flexible space...  [Aktiva resurser] [Lyktan]
 //
@@ -16,6 +19,7 @@
 // primaryMonitor and 'monitors-changed'; Overview.focusSearch(), hide(),
 // visible, 'showing', 'hiding' and 'hidden', and ANIMATION_TIME;
 // Main.modalCount; CtrlAltTabManager.addGroup(); Shell.BlurEffect.
+// The bowl lists its own API in bowl.js.
 // Colours and sizes live in stylesheet.css.
 
 import Clutter from 'gi://Clutter';
@@ -25,13 +29,16 @@ import St from 'gi://St';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import * as Overview from 'resource:///org/gnome/shell/ui/overview.js';
 
+import {Bowl} from './bowl.js';
+
 // Blur radius for the frosted glass. 12 is Shell.BlurEffect's MAX_RADIUS:
 // the 48 px high hall is never downscaled, so a larger radius only costs
 // more. Set to 0 to fall back to the translucent tint alone.
 const BLUR_RADIUS = 12;
 
 export class Hall {
-    constructor() {
+    // iconsDir: the extension's icons/ folder (Gio.File), for the bowl.
+    constructor(iconsDir) {
         this.actor = new St.BoxLayout({
             name: 'anemoneHall',
             style_class: 'anemone-hall',
@@ -51,19 +58,24 @@ export class Hall {
         // Left group: Platser · Sök · Kontakt.
         const doors = new St.BoxLayout({style_class: 'anemone-hall-group'});
         doors.add_child(this._reservedSlot());
-        this._door = this._searchDoor();
-        doors.add_child(this._door);
+        const searchDoor = this._searchDoor();
+        doors.add_child(searchDoor);
         doors.add_child(this._reservedSlot());
         this.actor.add_child(doors);
 
         // The flexible space between the groups.
         this.actor.add_child(new St.Widget({x_expand: true}));
 
-        // Right group: Aktiva resurser · Lyktan, the lantern outermost.
+        // Right group: Aktiva resurser (the bowl) · Lyktan, the lantern
+        // outermost and still reserved.
         const resources = new St.BoxLayout({style_class: 'anemone-hall-group'});
-        resources.add_child(this._reservedSlot());
+        this._bowl = new Bowl(iconsDir);
+        resources.add_child(this._bowl.actor);
         resources.add_child(this._reservedSlot());
         this.actor.add_child(resources);
+
+        // Every door in the hall, for _fade().
+        this._doors = [searchDoor, this._bowl.actor];
 
         // Chrome along the bottom edge: the strut keeps maximised windows
         // above the hall, and trackFullscreen hides it only for real
@@ -99,6 +111,11 @@ export class Hall {
         Main.layoutManager.disconnectObject(this);
         Main.overview.disconnectObject(this);
 
+        // The bowl first: it lets go of its windows, its list and its hover
+        // text, which live outside the hall's actor tree.
+        this._bowl.destroy();
+        this._bowl = null;
+
         // Destroying the chrome actor untracks it and frees the strut.
         this.actor.destroy();
         this.actor = null;
@@ -116,11 +133,14 @@ export class Hall {
 
     // Fade the hall in or out. Only its opacity changes: the strut and the
     // position stay. A faded hall takes no clicks or keyboard focus, so
-    // the invisible door cannot be hit in the Overview. The blur fades
-    // with it (Shell.BlurEffect follows the actor's paint opacity).
+    // no invisible door can be hit in the Overview (a door that is
+    // switched off also closes what it has open, see bowl.js). The blur
+    // fades with it (Shell.BlurEffect follows the actor's paint opacity).
     _fade(shown, duration = Overview.ANIMATION_TIME) {
-        this._door.reactive = shown;
-        this._door.can_focus = shown;
+        for (const door of this._doors) {
+            door.reactive = shown;
+            door.can_focus = shown;
+        }
         this.actor.ease({
             opacity: shown ? 255 : 0,
             duration,
