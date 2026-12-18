@@ -66,6 +66,15 @@ Everything else is vanilla GNOME Shell.
   and `icons/placeholder-skalen-applet.svg` (something open). Always one
   apple, whatever the number of windows. The drawings are placeholders; the
   real ones replace the files without touching the code.
+- **Each SVG must start with `<svg`** (no XML declaration, comments after the
+  opening tag). St loads a `Gio.FileIcon` as a stream without its file name
+  (`st-icon-theme.c`), so gdk-pixbuf recognises an SVG only from its first
+  bytes: either the loader's own signature (`<svg` after optional
+  whitespace) or the MIME magic, which finds `<svg` only within the first
+  256 bytes. An apple drawing with a long comment first was not recognised
+  and never showed.
+- The door holds both icons and shows one of them; the state only switches
+  which one is visible.
 - What counts: windows of type `NORMAL`, not `skip_taskbar`, not attached
   and without a transient parent, on every workspace, minimised ones too.
   A dialog belongs to its document's row. Browsers are binders: one window
@@ -79,7 +88,8 @@ Everything else is vanilla GNOME Shell.
   click outside close it). Heading and hover text "Det du har framme". One
   row per window, sorted by `Meta.Window.get_stable_sequence()` (opening
   order, never most-recently used); the document's name first, the
-  program's name below it. Max height half the work area, then it scrolls.
+  program's name below it, or only once when they are the same (e.g.
+  Kalkylator). Max height half the work area, then it scrolls.
 - The document's name: the title is cut at its last " — ", " – " or " - "
   only if what follows names the program (shares a word with the app's
   name, e.g. "Mozilla Firefox" and "Firefox ESR"). Otherwise the whole

@@ -59,6 +59,11 @@ const ROW_ICON_SIZE = 24;
 const APP_NAME_OPACITY = 224;
 
 // Placeholder drawings, replaced by the real ones with *Hallens glans*.
+// An SVG must start with <svg: St loads a Gio.FileIcon as a stream
+// without its file name (st-icon-theme.c), so gdk-pixbuf only has the
+// first bytes to tell it is an SVG. An XML declaration and a long comment
+// first pushed <svg past the 256 bytes the MIME sniffing looks at, and
+// the apple never loaded (spike 01.5, first session test).
 const ICON_EMPTY = 'placeholder-skalen-tom.svg';
 const ICON_APPLE = 'placeholder-skalen-applet.svg';
 
@@ -134,11 +139,12 @@ class WindowRow extends PopupMenu.PopupBaseMenuItem {
         this._title = new St.Label({style_class: 'anemone-bowl-row-title'});
         text.add_child(this._title);
         // Quieter than the document's name. St has no CSS opacity.
-        text.add_child(new St.Label({
+        this._app = new St.Label({
             style_class: 'anemone-bowl-row-app',
             text: this._appName,
             opacity: APP_NAME_OPACITY,
-        }));
+        });
+        text.add_child(this._app);
         this.add_child(text);
 
         // Titles change (a new tab in front, a document saved under a new
@@ -149,25 +155,44 @@ class WindowRow extends PopupMenu.PopupBaseMenuItem {
 
     _syncTitle() {
         const title = this.window.title ?? '';
-        this._title.text = documentName(title, this._appName);
+        const name = documentName(title, this._appName);
+        this._title.text = name;
         this.accessible_name = title || this._appName;
+
+        // A program without a document (Kalkylator, Kalender) is named
+        // once, not twice (Lars, after the first session test).
+        this._app.visible =
+            name.trim().toLowerCase() !== this._appName.trim().toLowerCase();
     }
 });
 
 export class Bowl {
     constructor(iconsDir) {
-        this._emptyIcon = new Gio.FileIcon({file: iconsDir.get_child(ICON_EMPTY)});
-        this._appleIcon = new Gio.FileIcon({file: iconsDir.get_child(ICON_APPLE)});
-
-        this._icon = new St.Icon({
+        // Two icons, one shown at a time: each keeps its own texture, and
+        // the state only switches which one is visible. Swapping one
+        // icon's gicon showed the old texture until the new one loaded,
+        // and nothing at all once the load had failed.
+        this._emptyIcon = new St.Icon({
             style_class: 'anemone-bowl-icon',
-            gicon: this._emptyIcon,
+            gicon: new Gio.FileIcon({file: iconsDir.get_child(ICON_EMPTY)}),
         });
+        this._appleIcon = new St.Icon({
+            style_class: 'anemone-bowl-icon',
+            gicon: new Gio.FileIcon({file: iconsDir.get_child(ICON_APPLE)}),
+            visible: false,
+        });
+
+        const content = new St.BoxLayout({
+            style_class: 'anemone-hall-door-content',
+            x_align: Clutter.ActorAlign.CENTER,
+        });
+        content.add_child(this._emptyIcon);
+        content.add_child(this._appleIcon);
 
         // The common door: same width, hover and focus look as Sök.
         this.actor = new St.Button({
             style_class: 'anemone-hall-door',
-            child: this._icon,
+            child: content,
             can_focus: true,
             track_hover: true,
             accessible_name: BOWL_TEXT,
@@ -275,7 +300,8 @@ export class Bowl {
 
     _sync() {
         const windows = this._countedWindows();
-        this._icon.gicon = windows.length > 0 ? this._appleIcon : this._emptyIcon;
+        this._appleIcon.visible = windows.length > 0;
+        this._emptyIcon.visible = !this._appleIcon.visible;
 
         // The open list never shows a dead row: the row goes, the list
         // stays, so that the user is not thrown out of what she is

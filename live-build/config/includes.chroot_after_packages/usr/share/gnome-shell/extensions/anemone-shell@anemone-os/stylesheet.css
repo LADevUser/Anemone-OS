@@ -48,8 +48,9 @@
   icon-size: 1.1em;
 }
 
-/* The bowl (skålen, spike 01.5): icon only, in the common door. The door
- * is 2.5em high inside its margins.
+/* The bowl (skålen, spike 01.5), in the common door. The door is 2.5em
+ * high inside its margins; the icon is 2em (1.6em was barely visible in
+ * the first session test).
  *
  * Contrast (WCAG), tint over pure white = #5d5d60, over pure black =
  * #111114: the bowl's and the apple's outline #f2f2f2 is 5.86:1 and
@@ -58,7 +59,7 @@
  * is only the colour signal on top: 1.53:1 / 4.38:1 against the tint,
  * 3.84:1 against its own light outline. Colours live in the SVGs. */
 .anemone-bowl-icon {
-  icon-size: 1.6em;
+  icon-size: 2em;
 }
 
 /* The list rises out of the hall; the rest is Shell's popup-menu theme,
